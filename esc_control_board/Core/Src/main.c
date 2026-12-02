@@ -39,7 +39,7 @@
 /* USER CODE BEGIN PD */
 #define PWM_NEUTRAL_US 1500
 #define PWM_RANGE_US 400
-#define ARMING_HOLD_MS 5000 // TODO: test still
+#define ARMING_HOLD_MS 8000 // TODO: test still
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -98,7 +98,11 @@ static void stop_all(void) {
   set_thrust_us(PWM_NEUTRAL_US, PWM_NEUTRAL_US, PWM_NEUTRAL_US, PWM_NEUTRAL_US);
 }
 
-static void arm_thrusters(void) { HAL_Delay(ARMING_HOLD_MS); }
+static void arm_thrusters(void) {
+  HAL_GPIO_TogglePin(LED_2_GPIO_Port, LED_2_Pin);
+  HAL_Delay(ARMING_HOLD_MS);
+  HAL_GPIO_TogglePin(LED_2_GPIO_Port, LED_2_Pin);
+}
 
 static void init_can(void) {
   FDCAN_FilterTypeDef sFilterConfig = {0};
@@ -204,11 +208,10 @@ int main(void) {
 
   /* USER CODE END 1 */
 
-  /* MCU
-   * Configuration--------------------------------------------------------*/
+  /* MCU Configuration--------------------------------------------------------*/
 
-  /* Reset of all peripherals, Initializes the Flash interface and the
-   * Systick. */
+  /* Reset of all peripherals, Initializes the Flash interface and the Systick.
+   */
   HAL_Init();
 
   /* USER CODE BEGIN Init */
@@ -235,6 +238,7 @@ int main(void) {
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4);
 
+  stop_all();
   arm_thrusters();
 
   init_can();
@@ -246,10 +250,18 @@ int main(void) {
   /* USER CODE BEGIN WHILE */
   while (1) {
     /* USER CODE END WHILE */
+
     /* USER CODE BEGIN 3 */
-    if (HAL_GetTick() - lastCanRxTick > CAN_CMD_TIMEOUT_MS) {
-      // no can msgs -> canbus or LV issue -> stop thrusters
-      stop_all();
+    // if (HAL_GetTick() - lastCanRxTick > CAN_CMD_TIMEOUT_MS) {
+    //   // no can msgs -> canbus or LV issue -> stop thrusters
+    //   stop_all();
+    // }
+    static uint32_t last_blink = 0;
+
+    // status LED, 1 Hz
+    if (HAL_GetTick() - last_blink >= 500) {
+      last_blink = HAL_GetTick();
+      HAL_GPIO_TogglePin(LED_1_GPIO_Port, LED_1_Pin);
     }
   }
   /* USER CODE END 3 */
